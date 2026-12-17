@@ -30,7 +30,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.Film
+import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Redo
@@ -136,7 +136,7 @@ private fun HomeScreen(projects: List<ProjectEntity>, create: () -> Unit, open: 
         if (projects.isEmpty()) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(76.dp).clip(RoundedCornerShape(25.dp)).background(Color(0xFF151925)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Film, null, tint = Mint, modifier = Modifier.size(34.dp)) }
+                    Box(Modifier.size(76.dp).clip(RoundedCornerShape(25.dp)).background(Color(0xFF151925)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Movie, null, tint = Mint, modifier = Modifier.size(34.dp)) }
                     Spacer(Modifier.height(14.dp)); Text("هنوز پروژه‌ای نیست", fontFamily = Vazir, fontWeight = FontWeight.SemiBold)
                     Text("پروژه‌ها فقط روی همین دستگاه ذخیره می‌شوند.", fontFamily = Vazir, color = Muted, fontSize = 12.sp)
                 }
@@ -153,7 +153,7 @@ private fun HomeScreen(projects: List<ProjectEntity>, create: () -> Unit, open: 
 @Composable
 private fun ProjectCard(project: ProjectEntity, open: () -> Unit, delete: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp)).background(Color(0xFF151925)).clickable(onClick = open).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(52.dp).clip(RoundedCornerShape(13.dp)).background(Brush.linearGradient(listOf(Color(0xFF263A34), Color(0xFF29233A)))), contentAlignment = Alignment.Center) { Icon(Icons.Default.Film, null, tint = Mint) }
+        Box(Modifier.size(52.dp).clip(RoundedCornerShape(13.dp)).background(Brush.linearGradient(listOf(Color(0xFF263A34), Color(0xFF29233A)))), contentAlignment = Alignment.Center) { Icon(Icons.Default.Movie, null, tint = Mint) }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(project.title, fontFamily = Vazir, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -208,7 +208,7 @@ private fun EditorScreen(vm: StudioViewModel, back: () -> Unit) {
         }
         Box(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 12.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF10141E)), contentAlignment = Alignment.Center) {
             if (selected == null) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.Film, null, tint = Color(0xFF555E70), modifier = Modifier.size(38.dp)); Spacer(Modifier.height(8.dp)); Text("رسانه‌ای به پروژه اضافه کن", fontFamily = Vazir, color = Muted, fontSize = 13.sp) }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { Icon(Icons.Default.Movie, null, tint = Color(0xFF555E70), modifier = Modifier.size(38.dp)); Spacer(Modifier.height(8.dp)); Text("رسانه‌ای به پروژه اضافه کن", fontFamily = Vazir, color = Muted, fontSize = 13.sp) }
             } else {
                 AndroidView(factory = { viewContext -> PlayerView(viewContext).apply { useController = false; this.player = player } }, update = { it.player = player }, modifier = Modifier.fillMaxSize())
                 Surface(Modifier.align(Alignment.BottomEnd).padding(10.dp), color = Color(0x99000000), shape = RoundedCornerShape(8.dp)) { Text("${project?.aspect ?: "9:16"}  ·  1080p", fontFamily = Vazir, fontSize = 10.sp, modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)) }
