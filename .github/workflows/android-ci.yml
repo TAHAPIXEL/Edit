@@ -6,7 +6,7 @@ on:
   pull_request:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-and-test:
@@ -36,3 +36,14 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Publish downloadable preview release
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish-preview]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.1.0-preview \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Ravan Studio 0.1.0 Preview" \
+            --notes "Installable development preview (debug-signed). Current functionality: local projects, video import/preview, clip splitting/deletion, undo/redo, autosave, and rendering of the selected clip. This is not a production/Play Store release. Multi-track compositing, full-timeline rendering, AI, effects, audio, captions, and production signing are not included yet." \
+            app/build/outputs/apk/debug/app-debug.apk#RavanStudio-0.1.0-debug.apk
