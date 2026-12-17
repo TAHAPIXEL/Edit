@@ -23,4 +23,4 @@ CI در GitHub روی push و pull request تست واحد و ساخت debug/rel
 
 ## فونت
 
-فونت متغیر **Vazirmatn** از پوشه‌ی `ofl/vazirmatn` مخزن Google Fonts دریافت شده و در `app/src/main/res/font/vazirmatn.ttf` قرار دارد. مجوز SIL Open Font License 1.1 همراه فونت در `app/src/main/res/font/OFL-Vazirmatn.txt` درج شده است. این خانواده در Google Fonts با نام Vazirmatn عرضه می‌شود (پیش‌تر با نام Vazir شناخته می‌شد).
+فونت متغیر **Vazirmatn** از پوشه‌ی `ofl/vazirmatn` مخزن Google Fonts دریافت شده و در `app/src/main/res/font/vazirmatn.ttf` قرار دارد. مجوز SIL Open Font License 1.1 همراه فونت در `licenses/OFL-Vazirmatn.txt` درج شده است. این خانواده در Google Fonts با نام Vazirmatn عرضه می‌شود (پیش‌تر با نام Vazir شناخته می‌شد).
