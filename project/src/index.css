@@ -1,0 +1,212 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Vazirmatn", "IRANSans", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  /* سبز معنوی — sabz */
+  --color-sabz-50: #f1f9f4;
+  --color-sabz-100: #dff1e6;
+  --color-sabz-200: #bfe3ce;
+  --color-sabz-300: #92c9ac;
+  --color-sabz-400: #5da985;
+  --color-sabz-500: #3a8b67;
+  --color-sabz-600: #2a7052;
+  --color-sabz-700: #235a43;
+  --color-sabz-800: #1c4736;
+  --color-sabz-900: #16362b;
+  --color-sabz-950: #08150f;
+
+  /* کرم آرام */
+  --color-cream-50: #fdfbf6;
+  --color-cream-100: #faf5ea;
+  --color-cream-200: #f1e9d8;
+  --color-cream-300: #e6dbc2;
+
+  /* طلایی ملایم */
+  --color-gold-300: #eddba5;
+  --color-gold-400: #e2c477;
+  --color-gold-500: #cfa74a;
+  --color-gold-600: #b1893a;
+
+  --shadow-soft: 0 1px 2px rgb(8 21 15 / 0.04), 0 8px 24px -8px rgb(8 21 15 / 0.14);
+  --shadow-lift: 0 2px 4px rgb(8 21 15 / 0.05), 0 18px 40px -14px rgb(8 21 15 / 0.28);
+
+  --animate-pop: pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-rise: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fadein: fadein 0.35s ease both;
+  --animate-toastin: toastin 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-ripple: ripple 0.6s ease-out forwards;
+  --animate-growbar: growbar 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-shimmer: shimmer 2.4s linear infinite;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fadein {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes toastin {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ripple {
+  from {
+    opacity: 0.55;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+@keyframes growbar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss02";
+  background-color: var(--color-cream-100);
+  color: #1c4736;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+
+.dark body {
+  background-color: #071009;
+  color: #d7e8dd;
+}
+
+::selection {
+  background: #bfe3ce;
+  color: #16362b;
+}
+.dark ::selection {
+  background: #235a43;
+  color: #f1f9f4;
+}
+
+/* اسکرول‌بار نازک و آرام */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #bfe3ce transparent;
+}
+.dark * {
+  scrollbar-color: #235a43 transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #bfe3ce;
+  border-radius: 999px;
+}
+.dark *::-webkit-scrollbar-thumb {
+  background: #235a43;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+input[type="checkbox"] {
+  accent-color: #2a7052;
+}
+
+.growbar-origin {
+  transform-origin: 50% 100%;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* حالت چاپ / خروجی PDF */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #16362b !important;
+  }
+  header,
+  footer,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .print-block {
+    break-inside: avoid;
+  }
+  * {
+    box-shadow: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}

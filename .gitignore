@@ -1,0 +1,15 @@
+# ---------------------------------------------------------------- سایت (ویت/ری‌اکت)
+project/node_modules/
+project/dist/
+
+# ---------------------------------------------------------------- ابزارهای ساخت APK
+# این پوشه‌ها با tools/setup-toolchain.sh دوباره ساخته می‌شوند
+tools/vendor/
+tools/node_modules/
+tools/package.json
+tools/package-lock.json
+
+# ---------------------------------------------------------------- خروجی‌های ساخت اندروید
+android/app/build/
+*.keystore
+*.jks
