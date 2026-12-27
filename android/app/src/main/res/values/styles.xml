@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      تم برنامه: بدون ActionBar (چون کل رابط کاربری داخل WebView و خود سایت است)
+      و با نوار وضعیت سبز برند.
+    -->
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/brand_green</item>
+        <item name="android:windowBackground">@color/brand_cream</item>
+    </style>
+</resources>

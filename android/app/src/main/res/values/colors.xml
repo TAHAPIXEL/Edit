@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- سبز معنوی — همان رنگ برند سایت -->
+    <color name="brand_green">#12462f</color>
+    <color name="brand_cream">#faf5ea</color>
+    <color name="brand_gold">#cfa74a</color>
+</resources>

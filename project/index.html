@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>نمازنگار | دفتر دیجیتال پیگیری نمازهای پنج‌گانه</title>
+    <meta
+      name="description"
+      content="نمازنگار، دفتر دیجیتال زیبا و دقیق برای ثبت و پیگیری نمازهای پنج‌گانه روزانه، تاریخچه، آمار و گزارش هفتگی و ماهانه."
+    />
+    <meta name="theme-color" content="#12462f" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2312462f'/%3E%3Cpath d='M40 16a16 16 0 100 32 20 20 0 010-32z' fill='%23e8c76a'/%3E%3Ccircle cx='22' cy='32' r='3' fill='%23e8c76a'/%3E%3Ccircle cx='16' cy='25' r='2.4' fill='%239fd3b4'/%3E%3Ccircle cx='16' cy='39' r='2.4' fill='%239fd3b4'/%3E%3C/svg%3E"
+    />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="نمازنگار" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="application-name" content="نمازنگار" />
+    <!-- APP-STRIP:fonts-START (فونت‌ها در نسخه‌ی آفلاین داخل برنامه جاسازی می‌شوند) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <!-- APP-STRIP:fonts-END -->
+    <script>
+      (function () {
+        try {
+          var s = localStorage.getItem("namaznegar:settings");
+          var mode = "system";
+          if (s) mode = (JSON.parse(s) || {}).theme || "system";
+          var dark =
+            mode === "dark" ||
+            (mode === "system" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) document.documentElement.classList.add("dark");
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        } catch (e) {}
+        // APP-STRIP:sw-START (در برنامه‌ی اندروید، سایت از قبل داخل برنامه است و به سرویس‌ورکر نیازی ندارد)
+        if ("serviceWorker" in navigator) {
+          window.addEventListener("load", function () {
+            navigator.serviceWorker.register("./sw.js").catch(function () {});
+          });
+        }
+        // APP-STRIP:sw-END
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
