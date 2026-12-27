@@ -1,0 +1,25 @@
+name: Publish Android APK to Release
+
+# پس از ساخت APK داخل مخزن، آن را به‌عنوان دارایی ریلیز v1.0.0 آپلود می‌کند.
+# فقط وقتی خود این فایل تغییر کند اجرا می‌شود.
+on:
+  push:
+    branches:
+      - arena/41279e9f-edit
+    paths:
+      - .github/workflows/publish-apk.yml
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload APK to release v1.0.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v1.0.0 dist/namaznegar-1.0.0.apk --clobber
+          gh release view v1.0.0 --json assets --jq '.assets[] | "\(.name) \(.size) bytes \(.url)"'
