@@ -13,3 +13,6 @@ tools/package-lock.json
 android/app/build/
 *.keystore
 *.jks
+
+# کپی محلی برای دانلود سریع (نسخه‌ی اصلی در dist/ است)
+/Namaznegar.apk
