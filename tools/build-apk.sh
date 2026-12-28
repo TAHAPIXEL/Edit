@@ -16,8 +16,8 @@ BUILD="$ROOT/android/app/build/manual"
 OUT_DIR="$ROOT/android/app/build/outputs/apk/release"
 
 PKG_NAME="ir.namaznegar.app"
-VERSION_CODE=1
-VERSION_NAME="1.0.0"
+VERSION_CODE=2
+VERSION_NAME="1.0.1"
 MIN_SDK=24
 TARGET_SDK=34
 APP_NAME="نمازنگار"

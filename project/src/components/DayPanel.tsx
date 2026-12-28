@@ -10,9 +10,9 @@ import {
   todayKey,
   dayName,
 } from "../lib/jalali";
-import { PrayerIcon, CheckIcon, ClockIcon, NoteIcon, SparkIcon, TrashIcon } from "./Icons";
+import { PrayerIcon, CheckIcon, NoteIcon, SparkIcon, TrashIcon } from "./Icons";
 import { Button, Chip, Ring } from "./ui";
-import { formatClock, prayerStatus, prayerTimes, prayerWindows, partsInZone } from "../lib/prayertimes";
+import { prayerTimes, prayerWindows, partsInZone, toHHMM } from "../lib/prayertimes";
 
 export function DayPanel({ date, compact = false }: { date: string; compact?: boolean }) {
   const { days, settings, togglePrayer, setDayAll, clearDay } = useStore();
@@ -26,25 +26,18 @@ export function DayPanel({ date, compact = false }: { date: string; compact?: bo
   const [pulse, setPulse] = useState<PrayerKey | null>(null);
   const times = useMemo(
     () => prayerTimes(settings),
-    [settings.prayerTimes, settings.asrOffset, settings.ishaOffset] // eslint-disable-line react-hooks/exhaustive-deps
+    [settings.prayerTimes, settings.prayerEnds] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
-  const windows = useMemo(() => prayerWindows(times), [times]);
-  const nowMins = partsInZone(settings.clockZone).mins;
+  const windows = useMemo(() => prayerWindows(times, settings.prayerEnds), [times, settings.prayerEnds]);
 
-  const punctuality = useMemo(() => {
-    if (!rec) return { onTime: 0, late: 0, early: 0 };
-    let onTime = 0;
-    let late = 0;
-    let early = 0;
-    for (const p of PRAYERS) {
-      const st = prayerStatus(rec.prayers[p.key]?.at, times, p.key, settings.clockZone);
-      if (st === "ontime") onTime++;
-      else if (st === "late") late++;
-      else if (st === "early") early++;
-    }
-    return { onTime, late, early };
-  }, [rec, times, settings.clockZone]);
+  // وضعیت «در وقت / وقت‌گذشته» هر نیم‌دقیقه تازه می‌شود
+  const [, setNowTick] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setNowTick((x) => x + 1), 30000);
+    return () => window.clearInterval(t);
+  }, []);
+  const nowMins = partsInZone(settings.clockZone).mins;
 
   const remaining = useMemo(
     () =>
@@ -120,12 +113,6 @@ export function DayPanel({ date, compact = false }: { date: string; compact?: bo
               ? "برای این روز هنوز نمازی ثبت نشده است."
               : `${faNum(count)} نماز ثبت شده${remaining ? ` — باقی‌مانده: ${remaining}` : ""}`}
         </span>
-        {count > 0 && (
-          <span className="tabular mr-auto shrink-0 text-[10px] font-black opacity-75">
-            {faNum(punctuality.onTime)} به‌وقت{punctuality.late ? ` · ${faNum(punctuality.late)} دیر` : ""}
-            {punctuality.early ? ` · ${faNum(punctuality.early)} پیش از وقت` : ""}
-          </span>
-        )}
       </div>
 
       {isFuture && (
@@ -141,7 +128,9 @@ export function DayPanel({ date, compact = false }: { date: string; compact?: bo
           const done = Boolean(entry?.done);
           const planned = Boolean(entry?.planned);
           const Icon = PrayerIcon[p.key];
-          const status = prayerStatus(entry?.at, times, p.key, settings.clockZone);
+          const w = windows[p.key];
+          const activeNow = isToday && !done && nowMins >= w.start && nowMins <= w.end;
+          const expired = isToday && !done && nowMins > w.end;
           return (
             <div
               key={p.key}
@@ -149,7 +138,9 @@ export function DayPanel({ date, compact = false }: { date: string; compact?: bo
                 "group relative flex items-center gap-3 overflow-hidden rounded-2xl border p-2.5 transition-all duration-300 sm:p-3",
                 done
                   ? "border-sabz-500/35 bg-gradient-to-l from-sabz-100/90 to-sabz-50/60 dark:border-sabz-500/25 dark:from-sabz-900/70 dark:to-sabz-950/40"
-                  : "border-sabz-900/8 bg-cream-50/60 hover:border-sabz-400/40 dark:border-white/8 dark:bg-white/4"
+                  : activeNow
+                    ? "border-gold-400/60 bg-gold-300/12 shadow-soft dark:border-gold-400/40 dark:bg-gold-500/10"
+                    : "border-sabz-900/8 bg-cream-50/60 hover:border-sabz-400/40 dark:border-white/8 dark:bg-white/4"
               )}
             >
               {pulse === p.key && (
@@ -184,40 +175,35 @@ export function DayPanel({ date, compact = false }: { date: string; compact?: bo
                   </span>
                   {!done && (
                     <span
-                      className={cn(
-                        "rounded-full px-1.5 py-[1px] text-[10px] font-bold",
-                        !isFuture && nowMins >= windows[p.key].start && nowMins <= windows[p.key].end
-                          ? "bg-sabz-500/20 text-sabz-700 dark:bg-sabz-500/20 dark:text-sabz-200"
-                          : "bg-sabz-900/5 text-sabz-800/45 dark:bg-white/6 dark:text-cream-100/35"
-                      )}
+                      className="tabular rounded-full bg-sabz-900/6 px-1.5 py-[1px] font-bold text-sabz-800/70 dark:bg-white/8 dark:text-cream-100/55"
+                      title="پایان وقت شرعی این نماز"
                     >
-                      {isFuture
-                        ? "روز آینده"
-                        : nowMins > windows[p.key].end
-                          ? "وقت گذشت"
-                          : nowMins >= windows[p.key].start
-                            ? "اکنون در وقت است"
-                            : "پیش از اذان"}
+                      پایان وقت {faNum(toHHMM(w.end))}
                     </span>
                   )}
-                  {done && entry?.at && settings.showTimes && (
+                  {done && (
+                    <span className="flex items-center gap-1 rounded-full bg-sabz-200/80 px-1.5 py-[1px] text-[10px] font-bold text-sabz-800 dark:bg-sabz-700/60 dark:text-sabz-100">
+                      <CheckIcon className="size-3" />
+                      ثبت شده
+                    </span>
+                  )}
+                  {!done && isFuture && (
+                    <span className="rounded-full bg-sabz-900/5 px-1.5 py-[1px] text-[10px] font-bold text-sabz-800/45 dark:bg-white/6 dark:text-cream-100/35">
+                      روز آینده
+                    </span>
+                  )}
+                  {!done && isToday && (
                     <span
                       className={cn(
-                        "tabular flex items-center gap-1 rounded-full px-1.5 py-[1px] font-bold",
-                        status === "ontime" && "bg-sabz-200/80 text-sabz-800 dark:bg-sabz-700/60 dark:text-sabz-100",
-                        status === "late" && "bg-gold-300/45 text-gold-600 dark:bg-gold-500/20 dark:text-gold-300",
-                        status === "early" && "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
+                        "rounded-full px-1.5 py-[1px] text-[10px] font-bold",
+                        activeNow
+                          ? "bg-sabz-500/20 text-sabz-700 dark:bg-sabz-500/20 dark:text-sabz-200"
+                          : expired
+                            ? "bg-gold-300/35 text-gold-600 dark:bg-gold-500/20 dark:text-gold-300"
+                            : "bg-sabz-900/5 text-sabz-800/45 dark:bg-white/6 dark:text-cream-100/35"
                       )}
-                      title={
-                        status === "late"
-                          ? "پس از گذشت وقت شرعی این نماز ثبت شده است"
-                          : status === "early"
-                            ? "پیش از اذان ثبت شده است"
-                            : "در وقت شرعی ثبت شده است"
-                      }
                     >
-                      <ClockIcon className="size-3" />
-                      {formatClock(entry.at, settings.clockZone)}
+                      {activeNow ? "اکنون در وقت است" : expired ? "وقت گذشت · ثبت ممکن است" : "پیش از اذان"}
                     </span>
                   )}
                 </div>

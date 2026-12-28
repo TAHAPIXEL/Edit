@@ -21,9 +21,9 @@ export function PrayerClock({ onSelectDay }: { onSelectDay?: () => void }) {
   const times = useMemo(
     () => prayerTimes(settings),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [settings.prayerTimes, settings.asrOffset, settings.ishaOffset]
+    [settings.prayerTimes, settings.prayerEnds]
   );
-  const clock = useMemo(() => buildDayClock(times, settings.clockZone), [times, settings.clockZone, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const clock = useMemo(() => buildDayClock(times, settings.clockZone, settings.prayerEnds), [times, settings.clockZone, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const sky = useMemo(() => skyColors(clock.mins), [clock.mins]);
   const today = todayKey();
   const doneToday = dayCount(days[today]);
@@ -119,11 +119,17 @@ export function PrayerClock({ onSelectDay }: { onSelectDay?: () => void }) {
               <span
                 className={cn(
                   "inline-flex items-center gap-1 rounded-full px-2 py-0.5",
-                  clock.inWindow ? "bg-gold-400/25 text-gold-300" : "bg-white/10 text-cream-100/70"
+                  clock.active.length ? "bg-gold-400/25 text-gold-300" : "bg-white/10 text-cream-100/70"
                 )}
               >
                 <MosqueIcon className="size-3.5" />
-                {clock.inWindow ? `وقت ${PRAYER_LABEL[clock.inWindow]}` : "پیش از اذان صبح"}
+                {clock.active.length
+                  ? `وقت ${clock.active.map((k) => PRAYER_LABEL[k]).join(" و ")}`
+                  : clock.mins < clock.daySpan.start
+                    ? "پیش از اذان صبح"
+                    : clock.mins > clock.daySpan.end
+                      ? "پایان وقت امروز"
+                      : "بین دو نماز"}
               </span>
               <span className="tabular rounded-full bg-white/10 px-2 py-0.5">
                 {faNum(doneToday)} از ۵ امروز
@@ -259,7 +265,8 @@ export function PrayerClock({ onSelectDay }: { onSelectDay?: () => void }) {
             const Icon = PrayerIcon[m.key];
             const rec = days[today]?.prayers[m.key];
             const done = Boolean(rec?.done);
-            const overdue = m.passed && !done;
+            const isActive = m.active && !done; // اکنون در وقت شرعی این نماز است
+            const expired = m.expired && !done; // وقتش گذشته؛ ثبت همچنان ممکن است
             return (
               <button
                 key={m.key}
@@ -272,8 +279,8 @@ export function PrayerClock({ onSelectDay }: { onSelectDay?: () => void }) {
                   "hover:-translate-y-0.5 active:scale-[0.97]",
                   done
                     ? "border-sabz-300/40 bg-sabz-500/25 backdrop-blur-sm"
-                    : overdue
-                      ? "border-gold-300/40 bg-black/25 backdrop-blur-sm"
+                    : isActive
+                      ? "border-gold-300/80 bg-gold-400/20 shadow-soft backdrop-blur-sm"
                       : "border-white/12 bg-black/20 backdrop-blur-sm hover:bg-black/30"
                 )}
               >
@@ -283,7 +290,7 @@ export function PrayerClock({ onSelectDay }: { onSelectDay?: () => void }) {
                       "grid size-8 place-items-center rounded-xl transition-colors",
                       done
                         ? "bg-sabz-400/90 text-sabz-950"
-                        : m.isNext
+                        : m.isNext || isActive
                           ? "bg-gold-300/90 text-sabz-950"
                           : "bg-white/12 text-cream-100/80"
                     )}
@@ -305,14 +312,17 @@ export function PrayerClock({ onSelectDay }: { onSelectDay?: () => void }) {
                       {countdown(msUntil).slice(0, 5)}
                     </span>
                   )}
-                  {overdue && !m.isNext && (
-                    <span className="rounded-full bg-rose-400/25 px-1.5 py-[1px] text-rose-100">باقی‌مانده</span>
+                  {isActive && !m.isNext && (
+                    <span className="rounded-full bg-gold-300/30 px-1.5 py-[1px] text-gold-200">در وقت است</span>
+                  )}
+                  {expired && !m.isNext && (
+                    <span className="rounded-full bg-white/10 px-1.5 py-[1px] text-cream-100/55">وقت گذشت · ثبت ممکن</span>
                   )}
                 </div>
                 <span
                   className={cn(
                     "absolute inset-x-0 bottom-0 h-[3px] transition-colors",
-                    done ? "bg-sabz-400" : m.isNext ? "bg-gold-300" : "bg-transparent"
+                    done ? "bg-sabz-400" : m.isNext || isActive ? "bg-gold-300" : "bg-transparent"
                   )}
                 />
               </button>
@@ -345,9 +355,9 @@ export function NextPrayerChip({ onClick, className }: { onClick?: () => void; c
   const times = useMemo(
     () => prayerTimes(settings),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [settings.prayerTimes, settings.asrOffset, settings.ishaOffset]
+    [settings.prayerTimes, settings.prayerEnds]
   );
-  const clock = useMemo(() => buildDayClock(times, settings.clockZone), [times, settings.clockZone, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const clock = useMemo(() => buildDayClock(times, settings.clockZone, settings.prayerEnds), [times, settings.clockZone, tick]); // eslint-disable-line react-hooks/exhaustive-deps
   const label = PRAYER_LABEL[clock.next.key];
   const ms =
     (clock.next.mins - clock.mins + (clock.next.mins < clock.mins ? 1440 : 0)) * 60 * 1000 -

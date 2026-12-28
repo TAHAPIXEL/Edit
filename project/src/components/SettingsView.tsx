@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { useStore } from "../lib/store";
-import { PRAYER_LABEL } from "../lib/types";
-import { BASE_TIMES, PRAYER_ORDER, prayerTimes } from "../lib/prayertimes";
+import { PRAYERS, PRAYER_LABEL } from "../lib/types";
+import { DEFAULT_PRAYER_ENDS, DEFAULT_PRAYER_TIMES, PRAYER_ORDER, prayerTimes } from "../lib/prayertimes";
 import { faNum, toEnDigits } from "../lib/jalali";
 import { Button, Card, SectionTitle, Switch, Modal, Chip } from "./ui";
 import {
@@ -53,7 +53,7 @@ export function SettingsView() {
     settings,
     updateSettings,
     setPrayerTime,
-    setPrayerOffset,
+    setPrayerEnd,
     toggleReminderPrayer,
     exportBackup,
     importBackup,
@@ -129,13 +129,6 @@ export function SettingsView() {
 
           <div className="divide-y divide-sabz-900/6 dark:divide-white/6">
             <Switch
-              id="showTimes"
-              checked={settings.showTimes}
-              onChange={(v) => updateSettings({ showTimes: v })}
-              label="نمایش ساعت ثبت هر نماز"
-              hint="کنار هر نماز، زمان دقیق ثبت نمایش داده می‌شود."
-            />
-            <Switch
               id="clock"
               checked={settings.showPrayerClock}
               onChange={(v) => updateSettings({ showPrayerClock: v })}
@@ -175,7 +168,7 @@ export function SettingsView() {
         <SectionTitle
           icon={<ClockIcon className="size-5" />}
           title="ساعت نمازها — به وقت شیراز"
-          subtitle="ظهر و مغرب را وارد کنید؛ عصر و عشا به آن‌ها وصله است"
+          subtitle="ساعت اذان و پایان وقت هر نماز — بر اساس جدول اوقات شرعی شیراز"
           action={<Chip tone="green">Asia/Tehran · ۳:۳۰+</Chip>}
         />
 
@@ -193,80 +186,44 @@ export function SettingsView() {
           />
         </div>
 
-        <div className="grid gap-2.5 sm:grid-cols-3">
-          {BASE_TIMES.map((b) => (
-            <label
-              key={b.key}
-              className="rounded-2xl border border-sabz-900/8 bg-cream-50/70 p-3 dark:border-white/8 dark:bg-white/4"
+        <div className="space-y-2.5">
+          {PRAYERS.map((p) => (
+            <div
+              key={p.key}
+              className="flex flex-wrap items-center gap-3 rounded-2xl border border-sabz-900/8 bg-cream-50/70 p-3 dark:border-white/8 dark:bg-white/4"
             >
-              <span className="flex items-center justify-between text-[11px] font-bold text-sabz-800 dark:text-cream-100/80">
-                {PRAYER_LABEL[b.key]}
-                <span className="tabular opacity-50">{b.key === "fajr" ? "صبح" : b.key === "zuhr" ? "ظهر" : "مغرب"}</span>
-              </span>
-              <input
-                type="time"
-                dir="ltr"
-                value={settings.prayerTimes[b.key]}
-                onChange={(e) => setPrayerTime(b.key, toEnDigits(e.target.value) || b.time)}
-                className="tabular mt-2 w-full rounded-xl border border-sabz-900/10 bg-white/80 px-2 py-2 text-center text-[17px] font-black text-sabz-900 outline-none focus:border-sabz-400 dark:border-white/10 dark:bg-sabz-950/60 dark:text-cream-100"
-              />
-              <span className="mt-1.5 block text-center text-[10px] text-sabz-800/50 dark:text-cream-100/40">
-                {b.note}
-              </span>
-            </label>
+              <div className="w-24 shrink-0">
+                <div className="text-[13px] font-extrabold text-sabz-900 dark:text-cream-100">{p.name}</div>
+                <div className="text-[10px] font-medium text-sabz-800/50 dark:text-cream-100/40">{p.hint}</div>
+              </div>
+              <label className="min-w-28 flex-1">
+                <span className="mb-1 block text-[10px] font-bold text-sabz-800/60 dark:text-cream-100/45">اذان</span>
+                <input
+                  type="time"
+                  dir="ltr"
+                  value={settings.prayerTimes[p.key]}
+                  onChange={(e) => setPrayerTime(p.key, toEnDigits(e.target.value) || DEFAULT_PRAYER_TIMES[p.key])}
+                  className="tabular w-full rounded-xl border border-sabz-900/10 bg-white/80 px-2 py-2 text-center text-[16px] font-black text-sabz-900 outline-none focus:border-sabz-400 dark:border-white/10 dark:bg-sabz-950/60 dark:text-cream-100"
+                />
+              </label>
+              <label className="min-w-28 flex-1">
+                <span className="mb-1 block text-[10px] font-bold text-sabz-800/60 dark:text-cream-100/45">پایان وقت</span>
+                <input
+                  type="time"
+                  dir="ltr"
+                  value={settings.prayerEnds[p.key]}
+                  onChange={(e) => setPrayerEnd(p.key, toEnDigits(e.target.value) || DEFAULT_PRAYER_ENDS[p.key])}
+                  className="tabular w-full rounded-xl border border-sabz-900/10 bg-white/80 px-2 py-2 text-center text-[16px] font-black text-sabz-900 outline-none focus:border-sabz-400 dark:border-white/10 dark:bg-sabz-950/60 dark:text-cream-100"
+                />
+              </label>
+            </div>
           ))}
         </div>
 
-        <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-          {(
-            [
-              ["asr", "عصر", "وصله به ظهر", settings.asrOffset],
-              ["isha", "عشا", "وصله به مغرب", settings.ishaOffset],
-            ] as [("asr" | "isha"), string, string, number][]
-          ).map(([key, label, note, val]) => (
-            <div
-              key={key}
-              className="rounded-2xl border border-gold-500/25 bg-gold-300/15 p-3 dark:border-gold-500/20 dark:bg-gold-500/8"
-            >
-              <div className="flex items-center justify-between text-[11px] font-bold text-sabz-900 dark:text-gold-300">
-                <span>نماز {label}</span>
-                <Chip tone="gold">{note}</Chip>
-              </div>
-              <div className="mt-2 flex items-center gap-2">
-                <button
-                  onClick={() => setPrayerOffset(key, val - 1)}
-                  className="grid size-8 place-items-center rounded-xl bg-white/70 text-lg font-black text-sabz-800 transition-colors hover:bg-white dark:bg-white/10 dark:text-cream-100"
-                  aria-label="کاهش فاصله"
-                >
-                  −
-                </button>
-                <div className="flex-1 text-center">
-                  <div className="tabular text-lg font-black text-sabz-900 dark:text-cream-100">
-                    {faNum(times[key])}
-                  </div>
-                  <div className="tabular text-[10px] font-bold text-sabz-800/55 dark:text-cream-100/45">
-                    {faNum(val)} دقیقه پس از {key === "asr" ? "ظهر" : "مغرب"}
-                  </div>
-                </div>
-                <button
-                  onClick={() => setPrayerOffset(key, val + 1)}
-                  className="grid size-8 place-items-center rounded-xl bg-white/70 text-lg font-black text-sabz-800 transition-colors hover:bg-white dark:bg-white/10 dark:text-cream-100"
-                  aria-label="افزایش فاصله"
-                >
-                  +
-                </button>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={60}
-                value={val}
-                onChange={(e) => setPrayerOffset(key, Number(e.target.value))}
-                className="mt-2 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-sabz-900/12 accent-sabz-600 dark:bg-white/12"
-                aria-label={`فاصله‌ی ${label}`}
-              />
-            </div>
-          ))}
+        <div className="mt-3 rounded-2xl border border-gold-500/25 bg-gold-300/15 p-3 text-[11px] leading-6 text-gold-600 dark:border-gold-500/20 dark:bg-gold-500/8 dark:text-gold-300">
+          بر اساس جدول اوقات شرعی شیراز: پایان وقت صبح طلوع آفتاب ({faNum("06:54")}) است؛ ظهر و عصر هر دو تا{" "}
+          {faNum("17:09")} و مغرب و عشا هر دو تا {faNum("23:20")} وقت دارند. پس از پایان وقت هم می‌توانید نماز را
+          ثبت کنید؛ فقط «ثبت شده» نمایش داده می‌شود و ساعت لحظه‌ی ثبت نگه داشته نمی‌شود.
         </div>
 
         <div className="mt-4 rounded-2xl border border-sabz-900/8 bg-cream-50/60 p-3 dark:border-white/8 dark:bg-white/4">

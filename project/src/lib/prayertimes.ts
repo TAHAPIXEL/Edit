@@ -2,9 +2,12 @@ import type { PrayerKey, Settings } from "./types";
 import { faNum, pad2 } from "./jalali";
 
 /**
- * ساعت نمازها به وقت شیراز (منطقه‌ی زمانی ایران — Asia/Tehran، یکسان با تهران)
- * صبح ۰۵:۲۹ · ظهر ۱۲:۰۱ · مغرب ۱۷:۲۷
- * عصر به ظهر و عشا به مغرب «وصله» است، پس با فاصله‌ی تنظیم‌شدنی محاسبه می‌شود.
+ * اوقات شرعی شیراز (منطقه‌ی زمانی ایران — Asia/Tehran، یکسان با تهران)
+ * بر اساس جدول اوقات شرعی شیراز؛ ممکن است محاسبات منابع مختلف یکی‌دو دقیقه اختلاف داشته باشند.
+ * صبح: اذان ۰۵:۳۰ تا طلوع آفتاب ۰۶:۵۴
+ * ظهر: اذان ۱۲:۰۱ · عصر: وقت فضیلت ۱۴:۵۱ — هر دو تا ساعت ۱۷:۰۹
+ * مغرب: اذان ۱۷:۲۸ · عشا: اذان ۱۸:۱۵ — پایان وقت معمول هر دو ۲۳:۲۰
+ * ظهر و عصر و نیز مغرب و عشا با هم هم‌پوشانی دارند (وقت هر دو هم‌زمان فعال است).
  */
 
 export const SHIRAZ_TZ = "Asia/Tehran";
@@ -14,11 +17,23 @@ export const CITY_ZONE_LABEL: Record<"shiraz" | "device", string> = {
   device: "به وقت دستگاه",
 };
 
-export const BASE_TIMES: { key: "fajr" | "zuhr" | "maghrib"; time: string; note: string }[] = [
-  { key: "fajr", time: "05:29", note: "اذان صبح — سپیده‌ی صادق" },
-  { key: "zuhr", time: "12:01", note: "زوال آفتاب" },
-  { key: "maghrib", time: "17:27", note: "غروب آفتاب" },
-];
+/** ساعت‌های اذان پیش‌فرض (جدول اوقات شرعی شیراز) */
+export const DEFAULT_PRAYER_TIMES: Record<PrayerKey, string> = {
+  fajr: "05:30",
+  zuhr: "12:01",
+  asr: "14:51",
+  maghrib: "17:28",
+  isha: "18:15",
+};
+
+/** پایان وقت شرعی هر نماز پیش‌فرض (لحظه‌ی گذشتن وقت) */
+export const DEFAULT_PRAYER_ENDS: Record<PrayerKey, string> = {
+  fajr: "06:54",
+  zuhr: "17:09",
+  asr: "17:09",
+  maghrib: "23:20",
+  isha: "23:20",
+};
 
 export function deviceZone(): string {
   try {
@@ -39,17 +54,22 @@ export function toHHMM(mins: number): string {
   return `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`;
 }
 
-/** پنج نماز با ساعت کامل: عصر = ظهر + فاصله، عشا = مغرب + فاصله */
+/** ساعت اذان هر پنج نماز از تنظیمات (با جایگزین پیش‌فرض شیراز) */
 export function prayerTimes(s: Settings): Record<PrayerKey, string> {
-  const zuhr = toMinutes(s.prayerTimes.fajr && s.prayerTimes.zuhr ? s.prayerTimes.zuhr : "12:01");
-  const maghrib = toMinutes(s.prayerTimes.maghrib || "17:27");
-  return {
-    fajr: s.prayerTimes.fajr || "05:29",
-    zuhr: s.prayerTimes.zuhr || "12:01",
-    asr: toHHMM(zuhr + Math.max(0, s.asrOffset)),
-    maghrib: s.prayerTimes.maghrib || "17:27",
-    isha: toHHMM(maghrib + Math.max(0, s.ishaOffset)),
-  };
+  const out = {} as Record<PrayerKey, string>;
+  (Object.keys(DEFAULT_PRAYER_TIMES) as PrayerKey[]).forEach((k) => {
+    out[k] = toHHMM(toMinutes(s.prayerTimes?.[k] || DEFAULT_PRAYER_TIMES[k]));
+  });
+  return out;
+}
+
+/** پایان وقت هر پنج نماز از تنظیمات (با جایگزین پیش‌فرض شیراز) */
+export function prayerEnds(s: Settings): Record<PrayerKey, string> {
+  const out = {} as Record<PrayerKey, string>;
+  (Object.keys(DEFAULT_PRAYER_ENDS) as PrayerKey[]).forEach((k) => {
+    out[k] = toHHMM(toMinutes(s.prayerEnds?.[k] || DEFAULT_PRAYER_ENDS[k]));
+  });
+  return out;
 }
 
 export type TimeParts = {
@@ -100,25 +120,6 @@ export function partsInZone(zone: "shiraz" | "device"): TimeParts {
   return { h, m, s, mins: h * 60 + m, y: Number(p.year), mo: Number(p.month), d: Number(p.day), key: `${p.year}-${p.month}-${p.day}` };
 }
 
-/** ساعت یک timestamp در منطقه‌ی انتخابی، با ارقام فارسی */
-export function formatClock(ts: number | undefined, zone: "shiraz" | "device"): string {
-  if (!ts) return "";
-  const tz = zone === "shiraz" ? SHIRAZ_TZ : deviceZone();
-  try {
-    const f = new Intl.DateTimeFormat("en-GB", {
-      timeZone: tz,
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
-    const p = Object.fromEntries(f.formatToParts(new Date(ts)).map((x) => [x.type, x.value]));
-    return faNum(`${String(Number(p.hour) % 24).padStart(2, "0")}:${p.minute}`);
-  } catch {
-    const d = new Date(ts);
-    return faNum(`${pad2(d.getHours())}:${pad2(d.getMinutes())}`);
-  }
-}
-
 export function clockString(parts: TimeParts, withSeconds = true): string {
   return faNum(
     withSeconds
@@ -137,9 +138,12 @@ export function countdown(ms: number): string {
 
 export type PrayerMoment = {
   key: PrayerKey;
-  time: string;
-  mins: number;
-  passed: boolean;
+  time: string; // اذان (آغاز وقت)
+  mins: number; // دقیقه‌ی آغاز وقت
+  end: number; // دقیقه‌ی پایان وقت شرعی
+  passed: boolean; // اذان گذشته است
+  active: boolean; // اکنون داخل وقت شرعی است (آغاز تا پایان وقت)
+  expired: boolean; // پایان وقت گذشته است
   isNext: boolean;
   minutesUntil: number;
 };
@@ -150,27 +154,35 @@ export type DayClock = {
   prev: PrayerMoment | null;
   now: TimeParts;
   mins: number;
-  /** پیشرفت از اذان صبح تا انتهای شب (عشا + ۲ ساعت) */
+  /** پیشرفت از اذان صبح تا پایان وقت عشا */
   daySpan: { start: number; end: number };
   progress: number; // ۰..۱
   isNight: boolean;
-  inWindow: PrayerKey | null; // نماز جاری
+  /** همه‌ی نمازهایی که اکنون وقتشان فعال است (ظهر و عصر، و مغرب و عشا، هم‌زمان فعال‌اند) */
+  active: PrayerKey[];
+  /** نماز جاری: آخرین نمازی از نمازهای فعال که وقتش آغاز شده است */
+  inWindow: PrayerKey | null;
 };
 
-export function buildDayClock(times: Record<PrayerKey, string>, zone: "shiraz" | "device"): DayClock {
+export function buildDayClock(
+  times: Record<PrayerKey, string>,
+  zone: "shiraz" | "device",
+  ends: Record<PrayerKey, string> = DEFAULT_PRAYER_ENDS
+): DayClock {
   const order: PrayerKey[] = ["fajr", "zuhr", "asr", "maghrib", "isha"];
   const now = partsInZone(zone);
   const mins = now.mins;
   const list = order.map((k) => ({ key: k, time: times[k], mins: toMinutes(times[k]) }));
+  const windows = prayerWindows(times, ends);
   const fajrM = list[0].mins;
-  const ishaM = list[4].mins;
-  const end = Math.min(1439, ishaM + 120);
+  const end = windows.isha.end; // پایان وقت عشا (۲۳:۲۰)
 
   let nextIdx = list.findIndex((l) => l.mins > mins);
   if (nextIdx === -1) nextIdx = 0; // بعد از عشا → فردا صبح
 
   const moments: PrayerMoment[] = list.map((l, i) => {
     const passed = mins >= l.mins;
+    const endMins = windows[l.key].end;
     const isNext = i === nextIdx;
     let minutesUntil = isNext
       ? i === 0 && mins < list[0].mins
@@ -179,13 +191,22 @@ export function buildDayClock(times: Record<PrayerKey, string>, zone: "shiraz" |
           ? 1440 - mins + list[0].mins
           : l.mins - mins
       : (l.mins - mins + 1440) % 1440;
-    return { ...l, passed, isNext, minutesUntil };
+    return {
+      ...l,
+      end: endMins,
+      active: mins >= l.mins && mins <= endMins,
+      expired: mins > endMins,
+      passed,
+      isNext,
+      minutesUntil,
+    };
   });
 
+  const active = moments.filter((m) => m.active).map((m) => m.key);
   let inWindow: PrayerKey | null = null;
-  for (let i = list.length - 1; i >= 0; i--) {
-    if (mins >= list[i].mins) {
-      inWindow = list[i].key;
+  for (let i = moments.length - 1; i >= 0; i--) {
+    if (moments[i].active) {
+      inWindow = moments[i].key;
       break;
     }
   }
@@ -202,6 +223,7 @@ export function buildDayClock(times: Record<PrayerKey, string>, zone: "shiraz" |
     daySpan: { start: fajrM, end },
     progress,
     isNight: mins < fajrM || mins >= list[3].mins,
+    active,
     inWindow,
   };
 }
@@ -222,14 +244,15 @@ function mix(a: string, b: string, t: number) {
 const KEYSTOPS: Stop[] = [
   { at: 0, top: "#050d16", bottom: "#0b1b24" }, // نیمه‌شب
   { at: 4 * 60, top: "#071527", bottom: "#122b3a" }, // سحرگاه
-  { at: 5 * 60 + 29, top: "#1b2b48", bottom: "#6b4a52" }, // اذان صبح
-  { at: 6 * 60 + 30, top: "#4a5f80", bottom: "#d8a05f" }, // طلوع
+  { at: 5 * 60 + 30, top: "#1b2b48", bottom: "#6b4a52" }, // اذان صبح ۰۵:۳۰
+  { at: 6 * 60 + 54, top: "#4a5f80", bottom: "#d8a05f" }, // طلوع آفتاب ۰۶:۵۴ — پایان وقت صبح
   { at: 9 * 60, top: "#6fa0b4", bottom: "#cfe0c8" }, // صبح
-  { at: 12 * 60 + 1, top: "#7fb6bd", bottom: "#e6dfba" }, // ظهر
-  { at: 15 * 60, top: "#6ba3ad", bottom: "#dcc79a" }, // عصر
-  { at: 17 * 60 + 27, top: "#8a4f4a", bottom: "#e08a4a" }, // اذان مغرب
-  { at: 18 * 60 + 40, top: "#2a2140", bottom: "#7a4550" }, // شفق
-  { at: 19 * 60 + 40, top: "#0d1729", bottom: "#1c2b3c" }, // عشا
+  { at: 12 * 60 + 1, top: "#7fb6bd", bottom: "#e6dfba" }, // اذان ظهر ۱۲:۰۱
+  { at: 14 * 60 + 51, top: "#6ba3ad", bottom: "#dcc79a" }, // وقت فضیلت عصر ۱۴:۵۱
+  { at: 17 * 60 + 9, top: "#8a6a4a", bottom: "#d99a5f" }, // پایان وقت ظهر و عصر ۱۷:۰۹
+  { at: 17 * 60 + 28, top: "#8a4f4a", bottom: "#e08a4a" }, // اذان مغرب ۱۷:۲۸
+  { at: 18 * 60 + 15, top: "#4a2f47", bottom: "#7a4550" }, // اذان عشا ۱۸:۱۵
+  { at: 23 * 60 + 20, top: "#0d1729", bottom: "#1c2b3c" }, // پایان وقت مغرب و عشا ۲۳:۲۰
   { at: 24 * 60, top: "#050d16", bottom: "#0b1b24" },
 ];
 
@@ -245,72 +268,23 @@ export function skyColors(mins: number): { top: string; bottom: string } {
   return { top: KEYSTOPS[0].top, bottom: KEYSTOPS[0].bottom };
 }
 
-/** دقیقه‌ی روزِ یک timestamp در منطقه‌ی زمانی انتخابی */
-export function minutesOfDayInZone(ts: number, zone: "shiraz" | "device"): number {
-  const tz = zone === "shiraz" ? SHIRAZ_TZ : deviceZone();
-  try {
-    const f = new Intl.DateTimeFormat("en-GB", {
-      timeZone: tz,
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
-    const p = Object.fromEntries(f.formatToParts(new Date(ts)).map((x) => [x.type, x.value]));
-    return (Number(p.hour) % 24) * 60 + Number(p.minute);
-  } catch {
-    const d = new Date(ts);
-    return d.getHours() * 60 + d.getMinutes();
-  }
-}
-
-export type PrayStatus = "none" | "ontime" | "late" | "early";
-
 /**
- * پنجره‌ی زمانی هر نماز: از اذان خود تا آغاز وقت بعدی
- * (چون عصر به ظهر و عشا به مغرب وصله است، وقت ظهر تا مغرب و وقت مغرب تا نیمه‌شب ادامه دارد)
+ * پنجره‌ی زمانی هر نماز: از اذان خودش تا پایان وقت شرعی‌اش.
+ * صبح تا طلوع آفتاب (۰۶:۵۴)، ظهر و عصر هر دو تا ۱۷:۰۹، و مغرب و عشا هر دو تا ۲۳:۲۰.
+ * پنجره‌ها هم‌پوشانی دارند؛ ممکن است دو نماز هم‌زمان «در وقت» باشند.
+ * گذشتن پایان وقت فقط یعنی وقت شرعی نماز تمام شده است؛ ثبت نماز پس از آن هم ممکن است.
  */
-export function prayerWindows(times: Record<PrayerKey, string>): Record<PrayerKey, { start: number; end: number }> {
-  const f = toMinutes(times.fajr);
-  const z = toMinutes(times.zuhr);
-  const a = toMinutes(times.asr);
-  const m = toMinutes(times.maghrib);
-  const i = toMinutes(times.isha);
-  const nightCap = Math.min(1439, i + 120);
-  return {
-    fajr: { start: f, end: z },
-    zuhr: { start: z, end: m },
-    asr: { start: a, end: m },
-    maghrib: { start: m, end: nightCap },
-    isha: { start: i, end: 1439 },
-  };
-}
-
-/** وضعیت ثبت یک نماز نسبت به وقت شرعی‌اش */
-export function prayerStatus(
-  recordedAt: number | undefined,
+export function prayerWindows(
   times: Record<PrayerKey, string>,
-  key: PrayerKey,
-  zone: "shiraz" | "device"
-): PrayStatus {
-  if (!recordedAt) return "none";
-  const rec = minutesOfDayInZone(recordedAt, zone);
-  const w = prayerWindows(times)[key];
-  if (rec < w.start - 1) return "early";
-  if (rec > w.end) return "late";
-  return "ontime";
-}
-
-/** تاخیر ثبت نسبت به پایان وقت، به دقیقه */
-export function lateMinutes(
-  recordedAt: number | undefined,
-  times: Record<PrayerKey, string>,
-  key: PrayerKey,
-  zone: "shiraz" | "device"
-): number {
-  if (!recordedAt) return 0;
-  const rec = minutesOfDayInZone(recordedAt, zone);
-  const w = prayerWindows(times)[key];
-  return rec > w.end ? rec - w.end : 0;
+  ends: Record<PrayerKey, string> = DEFAULT_PRAYER_ENDS
+): Record<PrayerKey, { start: number; end: number }> {
+  const out = {} as Record<PrayerKey, { start: number; end: number }>;
+  (Object.keys(DEFAULT_PRAYER_TIMES) as PrayerKey[]).forEach((k) => {
+    const start = toMinutes(times[k] || DEFAULT_PRAYER_TIMES[k]);
+    const end = Math.min(1439, Math.max(start, toMinutes(ends[k] || DEFAULT_PRAYER_ENDS[k])));
+    out[k] = { start, end };
+  });
+  return out;
 }
 
 export const PRAYER_ORDER: PrayerKey[] = ["fajr", "zuhr", "asr", "maghrib", "isha"];

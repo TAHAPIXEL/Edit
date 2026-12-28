@@ -32,8 +32,8 @@ type Ctx = {
   setNote: (date: string, note: string) => void;
   clearDay: (date: string) => void;
   updateSettings: (patch: Partial<Settings>) => void;
-  setPrayerTime: (key: "fajr" | "zuhr" | "maghrib", value: string) => void;
-  setPrayerOffset: (which: "asr" | "isha", minutes: number) => void;
+  setPrayerTime: (key: PrayerKey, value: string) => void;
+  setPrayerEnd: (key: PrayerKey, value: string) => void;
   toggleReminderPrayer: (key: PrayerKey) => void;
   resetAll: () => Promise<void>;
   importBackup: (file: File) => Promise<void>;
@@ -124,7 +124,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           ...base.prayers,
           [prayer]: {
             done: nextDone,
-            at: nextDone ? Date.now() : undefined,
             planned: nextDone && isFuture ? true : nextDone ? entry.planned : false,
           },
         },
@@ -164,7 +163,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             p.key,
             {
               done,
-              at: done ? (base.prayers[p.key]?.at ?? Date.now()) : undefined,
               planned: done && isFuture ? true : false,
             },
           ])
@@ -208,7 +206,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const setPrayerTime = useCallback((key: "fajr" | "zuhr" | "maghrib", value: string) => {
+  const setPrayerTime = useCallback((key: PrayerKey, value: string) => {
     setSettings((s) => {
       const next = { ...s, prayerTimes: { ...s.prayerTimes, [key]: value } };
       db.saveSettings(next);
@@ -216,10 +214,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const setPrayerOffset = useCallback((which: "asr" | "isha", minutes: number) => {
-    const v = Math.max(0, Math.min(90, Math.round(minutes || 0)));
+  const setPrayerEnd = useCallback((key: PrayerKey, value: string) => {
     setSettings((s) => {
-      const next = which === "asr" ? { ...s, asrOffset: v } : { ...s, ishaOffset: v };
+      const next = { ...s, prayerEnds: { ...s.prayerEnds, [key]: value } };
       db.saveSettings(next);
       return next;
     });
@@ -244,7 +241,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
     const times = prayerTimes(settings);
     const tick = () => {
-      const clock = buildDayClock(times, settings.clockZone);
+      const clock = buildDayClock(times, settings.clockZone, settings.prayerEnds);
       const p = partsInZone(settings.clockZone);
       const stamp = `${p.y}-${p.mo}-${p.d}`;
       for (const m of clock.moments) {
@@ -268,7 +265,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const t = window.setInterval(tick, 15000);
     tick();
     return () => window.clearInterval(t);
-  }, [settings.reminders, settings.reminderPrayers, settings.clockZone, settings.prayerTimes, settings.asrOffset, settings.ishaOffset, days, pushToast]);
+  }, [settings.reminders, settings.reminderPrayers, settings.clockZone, settings.prayerTimes, settings.prayerEnds, days, pushToast]);
 
   /* ---------- پشتیبان / بازیابی / بازنشانی ---------- */
   const exportBackup = useCallback(() => {
@@ -287,7 +284,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async (file: File) => {
       try {
         const data = await db.readBackupFile(file);
-        const merged = { ...data.days };
+        const merged = db.sanitizeDays(data.days);
         let added = 0;
         for (const [k, v] of Object.entries(merged)) {
           if (!days[k] || dayCount(days[k]) < dayCount(v)) added++;
@@ -337,7 +334,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       clearDay,
       updateSettings,
       setPrayerTime,
-      setPrayerOffset,
+      setPrayerEnd,
       toggleReminderPrayer,
       resetAll,
       importBackup,
@@ -356,7 +353,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       clearDay,
       updateSettings,
       setPrayerTime,
-      setPrayerOffset,
+      setPrayerEnd,
       toggleReminderPrayer,
       resetAll,
       importBackup,

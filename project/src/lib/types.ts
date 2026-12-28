@@ -2,8 +2,7 @@ export const PRAYER_KEYS = ["fajr", "zuhr", "asr", "maghrib", "isha"] as const;
 export type PrayerKey = (typeof PRAYER_KEYS)[number];
 
 export type PrayerEntry = {
-  done: boolean;
-  at?: number; // زمان ثبت (timestamp)
+  done: boolean; // فقط ثبت شده یا نه — ساعتِ لحظه‌ی ثبت نگه داشته/نمایش داده نمی‌شود
   planned?: boolean; // در حالت برنامه‌ریزی
 };
 
@@ -14,20 +13,22 @@ export type DayRecord = {
   updatedAt: number;
 };
 
+/** نسخه‌ی جدول اوقات شرعی؛ با بالا رفتن آن، تنظیمات قدیمی به جدول جدید مهاجرت می‌کنند */
+export const SCHEDULE_VERSION = 2;
+
 export type Settings = {
   theme: "light" | "dark" | "system";
   dateStyle: "jalali" | "gregorian" | "both";
-  showTimes: boolean;
   planningMode: boolean;
   reminders: boolean;
   /** منطقه‌ی زمانی ساعت‌ها: شیراز (Asia/Tehran) یا زمان دستگاه */
   clockZone: "shiraz" | "device";
-  /** ساعت‌های پایه به وقت شیراز؛ عصر و عشا وصله هستند */
-  prayerTimes: { fajr: string; zuhr: string; maghrib: string };
-  /** فاصله‌ی دقیقه‌ای نماز عصر پس از ظهر (وصله) */
-  asrOffset: number;
-  /** فاصله‌ی دقیقه‌ای نماز عشا پس از مغرب (وصله) */
-  ishaOffset: number;
+  /** ساعت اذان (آغاز وقت) هر نماز به وقت شیراز — جدول اوقات شرعی شیراز */
+  prayerTimes: Record<PrayerKey, string>;
+  /** پایان وقت شرعی هر نماز (لحظه‌ی گذشتن/باطل‌شدن وقت) به وقت شیراز */
+  prayerEnds: Record<PrayerKey, string>;
+  /** نسخه‌ی جدول اوقات ذخیره‌شده روی دستگاه */
+  scheduleVersion: number;
   /** یادآوری برای کدام نمازها فعال باشد */
   reminderPrayers: Record<PrayerKey, boolean>;
   showPrayerClock: boolean;
@@ -41,7 +42,7 @@ export const PRAYERS: {
   /** آیا وقتش مستقل است یا به نماز قبلی وصله */
   joined?: "zuhr" | "maghrib";
 }[] = [
-  { key: "fajr", name: "نماز صبح", latin: "Fajr", hint: "سپیده‌دم" },
+  { key: "fajr", name: "نماز صبح", latin: "Fajr", hint: "تا طلوع آفتاب" },
   { key: "zuhr", name: "نماز ظهر", latin: "Zuhr", hint: "زوال آفتاب" },
   { key: "asr", name: "نماز عصر", latin: "Asr", hint: "وصله به ظهر", joined: "zuhr" },
   { key: "maghrib", name: "نماز مغرب", latin: "Maghrib", hint: "غروب آفتاب" },
@@ -59,14 +60,15 @@ export const PRAYER_LABEL: Record<PrayerKey, string> = {
 export const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   dateStyle: "both",
-  showTimes: true,
   planningMode: false,
   reminders: false,
   clockZone: "shiraz",
-  // ساعت‌های اعلامی برای شیراز
-  prayerTimes: { fajr: "05:29", zuhr: "12:01", maghrib: "17:27" },
-  asrOffset: 8,
-  ishaOffset: 12,
+  // جدول اوقات شرعی شیراز — اذان‌ها و پایان وقت هر نماز:
+  // صبح ۰۵:۳۰ تا طلوع آفتاب ۰۶:۵۴ · ظهر ۱۲:۰۱ و عصر (فضیلت) ۱۴:۵۱، هر دو تا ۱۷:۰۹
+  // مغرب ۱۷:۲۸ و عشا ۱۸:۱۵، هر دو تا ۲۳:۲۰
+  prayerTimes: { fajr: "05:30", zuhr: "12:01", asr: "14:51", maghrib: "17:28", isha: "18:15" },
+  prayerEnds: { fajr: "06:54", zuhr: "17:09", asr: "17:09", maghrib: "23:20", isha: "23:20" },
+  scheduleVersion: SCHEDULE_VERSION,
   reminderPrayers: { fajr: true, zuhr: true, asr: true, maghrib: true, isha: true },
   showPrayerClock: true,
 };

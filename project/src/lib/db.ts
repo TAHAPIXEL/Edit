@@ -1,5 +1,5 @@
 import type { DayRecord, Settings, Backup } from "./types";
-import { DEFAULT_SETTINGS } from "./types";
+import { DEFAULT_SETTINGS, SCHEDULE_VERSION } from "./types";
 
 /**
  * ذخیره‌سازی: IndexedDB به‌عنوان منبع اصلی + آینه‌ی localStorage
@@ -64,12 +64,12 @@ export async function loadDays(): Promise<Record<string, DayRecord>> {
         await saveAllDays(fromLS); // بازیابی از آینه
         merged = { ...fromLS };
       }
-      return sanitize(merged);
+      return sanitizeDays(merged);
     }
   } catch {
     /* بی‌خیال، به localStorage برمی‌گردیم */
   }
-  return sanitize(readLS());
+  return sanitizeDays(readLS());
 }
 
 function readLS(): Record<string, DayRecord> {
@@ -83,26 +83,59 @@ function readLS(): Record<string, DayRecord> {
 }
 
 export function loadSettings(): Settings {
+  let stored: Record<string, unknown> = {};
   try {
     const raw = localStorage.getItem(LS_SETTINGS);
-    if (!raw) return { ...DEFAULT_SETTINGS };
-    return { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) || {}) };
+    if (raw) stored = JSON.parse(raw) || {};
   } catch {
-    return { ...DEFAULT_SETTINGS };
+    stored = {};
   }
+  // جدول اوقات قدیمی (سه ساعت پایه + وصله) یا نبودِ نسخه‌ی جدول ⇒ مهاجرت به جدول فعلی شیراز
+  const hasCurrentSchedule =
+    stored.scheduleVersion === SCHEDULE_VERSION &&
+    typeof stored.prayerTimes === "object" &&
+    stored.prayerTimes !== null &&
+    typeof stored.prayerEnds === "object" &&
+    stored.prayerEnds !== null;
+  const { showTimes: _showTimes, asrOffset: _asrOffset, ishaOffset: _ishaOffset, ...rest } =
+    stored as Record<string, unknown> & {
+      showTimes?: unknown;
+      asrOffset?: unknown;
+      ishaOffset?: unknown;
+    };
+  const merged: Settings = {
+    ...DEFAULT_SETTINGS,
+    ...(rest as Partial<Settings>),
+    prayerTimes: hasCurrentSchedule
+      ? { ...DEFAULT_SETTINGS.prayerTimes, ...(stored.prayerTimes as Settings["prayerTimes"]) }
+      : { ...DEFAULT_SETTINGS.prayerTimes },
+    prayerEnds: hasCurrentSchedule
+      ? { ...DEFAULT_SETTINGS.prayerEnds, ...(stored.prayerEnds as Settings["prayerEnds"]) }
+      : { ...DEFAULT_SETTINGS.prayerEnds },
+    scheduleVersion: SCHEDULE_VERSION,
+  };
+  if (!hasCurrentSchedule) {
+    // نتیجه‌ی مهاجرت را ذخیره کن تا تنظیمات جدید روی دستگاه تثبیت شود
+    try {
+      localStorage.setItem(LS_SETTINGS, JSON.stringify(merged));
+    } catch {
+      /* ignore */
+    }
+  }
+  return merged;
 }
 
-function sanitize(map: Record<string, DayRecord>): Record<string, DayRecord> {
+export function sanitizeDays(map: Record<string, DayRecord>): Record<string, DayRecord> {
   const out: Record<string, DayRecord> = {};
-  for (const [k, v] of Object.entries(map)) {
+  for (const [k, v] of Object.entries(map || {})) {
     if (!v || typeof v !== "object") continue;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
-    const prayers: Record<string, { done: boolean; at?: number; planned?: boolean }> = {};
+    const prayers: Record<string, { done: boolean; planned?: boolean }> = {};
     for (const p of ["fajr", "zuhr", "asr", "maghrib", "isha"] as const) {
       const e = (v.prayers || ({} as never))[p];
+      // ساعت لحظه‌ی ثبت عمداً نگه داشته نمی‌شود؛ فقط «ثبت شده» باقی می‌ماند
       prayers[p] = {
         done: Boolean(e?.done),
-        at: e?.at ? Number(e.at) : undefined,
         planned: Boolean(e?.planned),
       };
     }
